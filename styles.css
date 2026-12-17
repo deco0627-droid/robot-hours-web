@@ -423,3 +423,80 @@ dialog input, dialog select {
   .assignment-delete { display: none; }
   .summary-delete { display: none; }
 }
+
+/* ── 화면 탭 · 학점배당표 / 능력단위 ── */
+.view-tabs { display: flex; gap: 4px; margin-bottom: 10px; border-bottom: 2px solid var(--line); }
+.view-tab {
+  height: 38px;
+  padding: 0 16px;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  margin-bottom: -2px;
+  color: var(--muted);
+  background: transparent;
+  cursor: pointer;
+  font-weight: 800;
+  font-size: 14px;
+}
+.view-tab.active { color: var(--blue); border-bottom-color: var(--blue); }
+.view-pane { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+.view-pane[hidden] { display: none; }
+.curriculum-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 8px; }
+.curriculum-source { margin: 0; color: var(--muted); font-size: 12px; }
+.curriculum-title { margin: 0 0 8px; font-size: 17px; }
+.curriculum-info { margin-bottom: 10px; }
+.info-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+.info-chip, .check-chip {
+  display: flex; gap: 6px; align-items: baseline;
+  padding: 5px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: white;
+  font-size: 12px;
+}
+.info-chip span, .check-chip span { color: var(--muted); font-weight: 700; }
+.check-chip.ok { border-color: #b7e4cf; background: var(--green-soft); }
+.check-chip.ok b { color: var(--green); }
+.check-chip.bad { border-color: #f3c4c0; background: var(--danger-soft); }
+.check-chip.bad b { color: var(--danger); }
+.curriculum-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: white;
+}
+.curriculum-table { border-collapse: separate; border-spacing: 0; font-size: 12px; min-width: 100%; }
+.curriculum-table th, .curriculum-table td {
+  border-right: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  padding: 4px 6px;
+  text-align: center;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+.curriculum-table thead th {
+  position: sticky;
+  z-index: 2;
+  background: #eef2fb;
+  color: #2a3550;
+  font-weight: 800;
+}
+.curriculum-table tbody tr:hover td { background: #f7f9ff; }
+.curriculum-table td.num { font-variant-numeric: tabular-nums; }
+.credit-table tbody td:nth-child(1) { font-weight: 800; }
+.curriculum-table tr.total td { background: var(--orange-soft); font-weight: 800; }
+.curriculum-table tr.subtotal td { background: var(--soft); color: #2a3550; font-weight: 800; }
+.unit-table tbody td[rowspan] { background: white; font-weight: 700; }
+@media (max-width: 1000px) {
+  .curriculum-scroll { max-height: 75vh; }
+}
+@media print {
+  .view-tabs, .curriculum-source { display: none; }
+  .curriculum-scroll { overflow: visible; border: 0; }
+  .curriculum-table { font-size: 9px; }
+  .curriculum-table thead th { position: static; }
+  body.curriculum-mode { height: auto; overflow: visible; }
+  body.curriculum-mode main { height: auto; overflow: visible; }
+}

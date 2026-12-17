@@ -30,6 +30,12 @@
   </header>
 
   <main>
+    <nav class="view-tabs" aria-label="화면 선택">
+      <button class="view-tab active" data-view="hours" type="button">교과배정·시수</button>
+      <button class="view-tab" data-view="credit" type="button">학점배당표</button>
+      <button class="view-tab" data-view="unit" type="button">실무 과목 능력단위</button>
+    </nav>
+    <div id="viewHours" class="view-pane">
     <nav class="year-bar" aria-label="학년도 선택">
       <div id="yearTabs" class="year-tabs"></div>
       <button id="addYearBtn" class="button toolbar-button secondary-tool" type="button">＋ 학년도 추가</button>
@@ -60,6 +66,15 @@
         <div class="summary-grid" id="summaryGrid"></div>
       </aside>
     </div>
+    </div>
+    <section id="viewCurriculum" class="view-pane curriculum-pane" hidden>
+      <div class="curriculum-head">
+        <div id="entryTabs" class="year-tabs" aria-label="입학년도 선택"></div>
+        <p id="curriculumSource" class="curriculum-source"></p>
+      </div>
+      <div id="curriculumInfo" class="curriculum-info"></div>
+      <div class="curriculum-scroll"><table id="curriculumTable" class="curriculum-table"></table></div>
+    </section>
   </main>
 
   <dialog id="editDialog">
