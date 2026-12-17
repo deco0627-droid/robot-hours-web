@@ -39,7 +39,10 @@
   });
 
   searchInput.addEventListener('input', renderGrades);
-  teacherSearch.addEventListener('input', renderSummary);
+  teacherSearch.addEventListener('input', () => {
+    renderGrades();
+    renderSummary();
+  });
   document.querySelector('#resetBtn').addEventListener('click', resetData);
   document.querySelector('#printBtn').addEventListener('click', () => window.print());
   document.querySelector('#csvBtn').addEventListener('click', downloadCsv);
@@ -168,9 +171,14 @@
 
   function renderGrades() {
     const query = searchInput.value.trim().toLowerCase();
+    const teacherQuery = teacherSearch.value.trim().toLowerCase();
     const items = allItems();
     gradesGrid.innerHTML = grades.map(grade => {
-      const gradeItems = items.filter(item => item.grade === grade && matches(item, query));
+      const gradeItems = items.filter(item =>
+        item.grade === grade &&
+        matches(item, query) &&
+        (!teacherQuery || (item.teacher || '').toLowerCase().includes(teacherQuery))
+      );
       const theory = gradeItems.filter(item => item.kind === 'theory');
       const practice = gradeItems.filter(item => item.kind === 'practice');
 
@@ -386,6 +394,10 @@
           <div class="summary-line"><span>이론</span><strong>${value.theory}H</strong></div>
           <div class="summary-line"><span>실습</span><strong>${value.practice}H</strong></div>
           <div class="summary-total"><span>합계</span><strong>${total}H</strong></div>
+          <label class="summary-note">
+            <span>비고</span>
+            <input type="text" list="teacherNoteOptions" value="${escapeHtml(getTeacherNote(name))}" data-note-teacher="${escapeHtml(name)}" placeholder="담임·부장·비고">
+          </label>
         </article>
       `;
     }).join('') : '<div class="empty-row">검색 결과가 없습니다.</div>';
@@ -395,6 +407,34 @@
     summaryGrid.querySelectorAll('.summary-edit').forEach(button => {
       button.addEventListener('click', () => renameTeacher(button.dataset.teacher));
     });
+    summaryGrid.querySelectorAll('[data-note-teacher]').forEach(input => {
+      input.addEventListener('change', () => {
+        setTeacherNote(input.dataset.noteTeacher, input.value.trim());
+      });
+    });
+  }
+
+  function teacherNotesKey() {
+    return `robot-hours-year-${activeYear}-teacher-notes-v1`;
+  }
+
+  function getTeacherNote(name) {
+    try {
+      const notes = JSON.parse(localStorage.getItem(teacherNotesKey())) || {};
+      return notes[name] || '';
+    } catch (_) {
+      return '';
+    }
+  }
+
+  function setTeacherNote(name, note) {
+    let notes = {};
+    try {
+      notes = JSON.parse(localStorage.getItem(teacherNotesKey())) || {};
+    } catch (_) {}
+    if (note) notes[name] = note;
+    else delete notes[name];
+    localStorage.setItem(teacherNotesKey(), JSON.stringify(notes));
   }
 
   function openYearDialog() {
@@ -549,6 +589,14 @@
     }
     if (name === oldName) return;
 
+    let notes = {};
+    try { notes = JSON.parse(localStorage.getItem(teacherNotesKey())) || {}; } catch (_) {}
+    if (notes[oldName]) {
+      notes[name] = notes[oldName];
+      delete notes[oldName];
+      localStorage.setItem(teacherNotesKey(), JSON.stringify(notes));
+    }
+
     if ((edited.addedTeachers || []).includes(oldName)) {
       edited.addedTeachers = (edited.addedTeachers || []).map(value =>
         value === oldName ? name : value
@@ -578,6 +626,10 @@
 
   function deleteTeacher(name) {
     if (!confirm(`${name} 교사를 목록에서 삭제할까요? 배정된 과목은 미배정으로 변경됩니다.`)) return;
+    let notes = {};
+    try { notes = JSON.parse(localStorage.getItem(teacherNotesKey())) || {}; } catch (_) {}
+    delete notes[name];
+    localStorage.setItem(teacherNotesKey(), JSON.stringify(notes));
     edited.deletedTeachers = [...new Set([...(edited.deletedTeachers || []), name])];
     allItems().forEach(item => {
       if (item.teacher !== name) return;
@@ -602,7 +654,7 @@
       rows.push([item.grade, item.kind === 'theory' ? '이론' : '실습', item.subject, item.teacher || '미배정', item.hours]);
     });
     rows.push([]);
-    rows.push(['교사명', '이론 시수', '실습 시수', '합계']);
+    rows.push(['교사명', '이론 시수', '실습 시수', '합계', '비고']);
     const teachers = getTeachers();
     const summary = Object.fromEntries(teachers.map(name => [name, { theory: 0, practice: 0 }]));
     allItems().forEach(item => {
@@ -611,7 +663,7 @@
     });
     teachers.forEach(name => {
       const value = summary[name];
-      rows.push([name, value.theory, value.practice, value.theory + value.practice]);
+      rows.push([name, value.theory, value.practice, value.theory + value.practice, getTeacherNote(name)]);
     });
     const csv = '\ufeff' + rows.map(row => row.map(csvCell).join(',')).join('\r\n');
     const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
