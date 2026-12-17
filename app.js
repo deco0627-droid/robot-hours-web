@@ -764,4 +764,16 @@
     teachers: () => getTeachers(),
     period: () => ({ year: activeYear, semester: activeSemester })
   };
+
+  // 공유 저장소(sync.js)에서 다른 선생님이 고친 내용을 받아 오면 다시 그리기
+  window.addEventListener('robot-remote-change', () => {
+    if (!getYearCatalog().includes(activeYear)) activeYear = '2027';
+    data = getActiveData();
+    edited = loadEdited();
+    document.querySelector('.eyebrow').textContent = `${activeYear}학년도 · ${activeSemester}학기 · 로봇전기과`;
+    refreshTeacherOptions();
+    renderYearTabs();
+    renderGrades();
+    renderSummary();
+  });
 })();

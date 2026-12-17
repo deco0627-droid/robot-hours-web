@@ -33,6 +33,7 @@
       <h1>교과배정 및 시수 계산표</h1>
     </div>
     <div class="actions">
+      <span id="syncStatus" class="sync-status" hidden></span>
       <button id="lockBtn" class="button secondary lock-button" type="button">🔒 보기 전용</button>
       <button id="resetBtn" class="button secondary" type="button">초기화</button>
       <button id="csvBtn" class="button secondary" type="button">CSV 저장</button>
@@ -220,6 +221,11 @@
         <button class="dialog-close" type="button" data-close aria-label="닫기">×</button>
       </div>
       <button id="lockNowBtn" class="button" type="button">🔒 지금 잠그기</button>
+      <div id="syncTools" class="sync-tools" hidden>
+        <p class="dialog-sub">공유 저장소(구글 시트)</p>
+        <button id="syncPushBtn" class="button secondary" type="button">☁ 이 컴퓨터 내용으로 공유 저장소 덮어쓰기</button>
+        <button id="syncRestoreBtn" class="button secondary" type="button" hidden>↩ 처음 연결 때 보관한 이 컴퓨터의 예전 내용 되살리기</button>
+      </div>
       <p class="dialog-sub">비밀번호 바꾸기</p>
       <label>지금 비밀번호 <input id="pwCurrent" type="password" autocomplete="current-password"></label>
       <label>새 비밀번호 <input id="pwNew" type="password" autocomplete="new-password"></label>
@@ -373,6 +379,8 @@
     </form>
   </dialog>
 
+  <script src="sync-config.js"></script>
+  <script src="sync.js"></script>
   <script src="data.js"></script>
   <script src="app.js"></script>
   <script src="curriculum-parse.js"></script>

@@ -33,6 +33,7 @@
   $('#unitDeleteBtn').addEventListener('click', deleteUnit);
   document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => b.closest('dialog').close()));
   setView(view);
+  window.addEventListener('robot-remote-change', () => { if (view === 'credit' || view === 'unit') render(); }); // 공유 저장소에서 받아 온 내용 반영
 
   // ── 데이터 ──
   function uploaded() { try { return JSON.parse(localStorage.getItem(UPLOAD_KEY)); } catch (_) { return null; } }

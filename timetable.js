@@ -64,6 +64,7 @@
   });
   window.addEventListener('robot-view', e => { if (e.detail === 'timetable') { state = load(); render(); } });
   window.addEventListener('robot-hours-change', () => { if (!pane.hidden) { state = load(); render(); } });
+  window.addEventListener('robot-remote-change', () => { syncDatalist(); state = load(); if (!pane.hidden) render(); });
 
   // ── 실습실 목록 (관리 창에서 추가·이름 변경·삭제·순서 변경. 한글 실습실 시간표의 열 순서도 이 순서) ──
   const ROOMS_KEY = 'robot-rooms-v1';
