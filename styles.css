@@ -654,3 +654,21 @@ body.print-tt #ttPrint { display: block; position: absolute; left: -10000px; top
   .year-flip .yf-a, .year-flip .yf-b { animation: none; grid-area: auto; }
 }
 @media print { .semester-tabs { display: none !important; } }
+
+/* ── 끌어다 넣기 · 실습실 관리 ── */
+.tt-grid td.drop { background: #dff5ea; box-shadow: inset 0 0 0 2px var(--green); }
+.tt-chip[draggable="true"] { cursor: grab; }
+.tt-item[draggable="true"] { cursor: grab; }
+.hour-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 8px; }
+.hour-btn { display: grid; gap: 2px; padding: 8px 4px; border: 1px solid var(--line); border-radius: 8px; background: white; cursor: pointer; font-weight: 800; color: var(--ink); }
+.hour-btn small { color: var(--muted); font-size: 10px; font-weight: 600; }
+.hour-btn.active { border-color: var(--blue); background: var(--blue); color: white; }
+.hour-btn.active small { color: rgba(255,255,255,.85); }
+.room-list { display: grid; gap: 6px; margin: 6px 0 10px; }
+.room-row { display: grid; grid-template-columns: 1fr auto auto auto 44px; gap: 4px; align-items: center; }
+.room-row input, .room-add input { height: 34px; border: 1px solid var(--line); border-radius: 8px; padding: 0 8px; }
+.room-use { color: var(--muted); font-size: 11px; text-align: right; }
+.mini-btn.danger { color: var(--danger); border-color: #f3c4c0; }
+.mini-btn:disabled { opacity: .35; cursor: default; }
+.room-add { display: grid; grid-template-columns: 1fr auto; gap: 6px; }
+#roomDialog { width: min(460px, 94vw); }

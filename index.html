@@ -108,7 +108,9 @@
         <label>교시
           <select id="ttPeriods"><option value="6">6교시</option><option value="7">7교시</option><option value="8">8교시</option></select>
         </label>
+        <button id="roomManageBtn" class="button toolbar-button secondary-tool" type="button">🏫 실습실 관리</button>
         <span class="tt-spacer"></span>
+        <button id="ttHwpxBtn" class="button toolbar-button secondary-tool" type="button" title="학교 서식의 표 3개(교과별 담당교사·교사별 시간표·실습실 시간표)를 채운 한글 파일">📄 한글 파일 만들기</button>
         <button id="ttPrintOne" class="button toolbar-button secondary-tool" type="button">🖨 이 시간표 A4</button>
         <button id="ttPrintAll" class="button toolbar-button" type="button">🖨 전체 모아 A4 한 장</button>
         <button id="ttResetBtn" class="button toolbar-button delete-mode-button" type="button">배치 모두 지우기</button>
@@ -140,6 +142,60 @@
     </section>
   </main>
   <div id="ttPrint" class="tt-print" hidden></div>
+
+  <dialog id="dropDialog">
+    <form id="dropForm" method="dialog">
+      <div class="dialog-head">
+        <div><p class="dialog-grade">시간표에 넣기</p><h2 id="dropTitle"></h2></div>
+        <button class="dialog-close" type="button" data-close aria-label="닫기">×</button>
+      </div>
+      <p id="dropWhere" class="dialog-sub"></p>
+      <p class="dialog-sub">몇 시간 넣을까요?</p>
+      <div id="dropHours" class="hour-grid"></div>
+      <label>실습실 <input id="dropRoom" list="practiceRoomOptions" placeholder="실습실(없으면 비워 두기)"></label>
+      <div class="dialog-actions">
+        <button class="button secondary dialog-cancel" type="button" data-close>취소</button>
+        <button class="button" type="submit">넣기</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="slotDialog">
+    <form id="slotForm" method="dialog">
+      <div class="dialog-head">
+        <div><p class="dialog-grade">넣어 둔 수업</p><h2 id="slotTitle"></h2></div>
+        <button class="dialog-close" type="button" data-close aria-label="닫기">×</button>
+      </div>
+      <p id="slotWhere" class="dialog-sub"></p>
+      <label>실습실 바꾸기 <input id="slotRoom" list="practiceRoomOptions" placeholder="실습실"></label>
+      <label>바꿀 범위
+        <select id="slotScope">
+          <option value="block">이 블록(같은 요일 이어진 시간)</option>
+          <option value="one">이 칸만</option>
+          <option value="all">이 과목 전체</option>
+        </select>
+      </label>
+      <div class="dialog-actions">
+        <button class="button danger-button" id="slotRemoveBtn" type="button">이 블록 빼기</button>
+        <button class="button secondary" id="slotBrushBtn" type="button">이 과목으로 넣기 선택</button>
+        <button class="button" type="submit">실습실 저장</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="roomDialog">
+    <div class="dialog-head">
+      <div><p class="dialog-grade">시간표</p><h2>실습실 관리</h2></div>
+      <button class="dialog-close" type="button" data-close aria-label="닫기">×</button>
+    </div>
+    <p class="dialog-sub">이름을 고치면 시간표에 넣어 둔 칸도 함께 바뀌어요. 순서는 한글 실습실 시간표의 열 순서입니다.</p>
+    <div id="roomList" class="room-list"></div>
+    <form id="roomAddForm" class="room-add">
+      <input id="roomNew" placeholder="새 실습실 이름" aria-label="새 실습실 이름">
+      <button class="button" type="submit">＋ 추가</button>
+    </form>
+    <div class="dialog-actions"><button class="button secondary dialog-cancel" type="button" data-close>닫기</button></div>
+  </dialog>
 
   <dialog id="lockDialog">
     <form id="lockForm" method="dialog">
@@ -322,6 +378,7 @@
   <script src="curriculum-parse.js"></script>
   <script src="curriculum-data.js"></script>
   <script src="curriculum.js"></script>
+  <script src="hwpx-export.js"></script>
   <script src="timetable.js"></script>
   <script src="lock.js"></script>
 </body>

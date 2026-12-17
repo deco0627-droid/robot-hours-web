@@ -65,10 +65,21 @@
   window.addEventListener('robot-view', e => { if (e.detail === 'timetable') { state = load(); render(); } });
   window.addEventListener('robot-hours-change', () => { if (!pane.hidden) { state = load(); render(); } });
 
-  // ── 목록 ──
+  // ── 실습실 목록 (관리 창에서 추가·이름 변경·삭제·순서 변경. 한글 실습실 시간표의 열 순서도 이 순서) ──
+  const ROOMS_KEY = 'robot-rooms-v1';
+  const initialRooms = [...document.querySelectorAll('#practiceRoomOptions option')].map(o => o.value).filter(Boolean);
+  function roomList() {
+    try { const r = JSON.parse(localStorage.getItem(ROOMS_KEY)); if (Array.isArray(r)) return r; } catch (_) {}
+    return initialRooms.slice();
+  }
+  function saveRoomList(list) { localStorage.setItem(ROOMS_KEY, JSON.stringify(list)); syncDatalist(); }
+  function syncDatalist() {
+    const dl = $('#practiceRoomOptions'); if (!dl) return;
+    dl.innerHTML = roomList().map(r => `<option value="${esc(r)}">`).join('');
+  }
+  syncDatalist();
   function rooms() {
-    const set = new Set();
-    document.querySelectorAll('#practiceRoomOptions option').forEach(o => o.value && set.add(o.value));
+    const list = roomList(), set = new Set(list);
     items().forEach(i => i.location && set.add(i.location));
     (state ? state.slots : []).forEach(s => s.room && set.add(s.room));
     return [...set];
@@ -224,12 +235,15 @@
     $('#ttPalette').innerHTML = list.map(i => {
       const n = count[i.id] || 0, h = Number(i.hours) || 0;
       const st = n === h ? 'done' : n > h ? 'over' : '';
-      return `<button type="button" class="tt-item ${i.kind}${brush && brush.itemId === i.id ? ' active' : ''}${mine(i) ? '' : ' dim'}" data-item="${esc(i.id)}">
+      return `<button type="button" draggable="true" class="tt-item ${i.kind}${brush && brush.itemId === i.id ? ' active' : ''}${mine(i) ? '' : ' dim'}" data-item="${esc(i.id)}" title="시간표 칸으로 끌어다 놓으면 몇 시간 넣을지 물어봐요">
         <span class="tt-item-name">${esc(i.subject)}</span>
         <span class="tt-item-meta">${esc(i.grade)} · ${esc(i.teacher || '미배정')}${i.location ? ' · ' + esc(i.location) : ''}</span>
         <span class="tt-count ${st}">${n}/${h}</span></button>`;
     }).join('') || '<p class="empty-row">과목이 없습니다.</p>';
-    $('#ttPalette').querySelectorAll('[data-item]').forEach(b => b.addEventListener('click', () => pick(b.dataset.item)));
+    $('#ttPalette').querySelectorAll('[data-item]').forEach(b => {
+      b.addEventListener('click', () => pick(b.dataset.item));
+      b.addEventListener('dragstart', e => { e.dataTransfer.setData('text/plain', 'item:' + b.dataset.item); e.dataTransfer.effectAllowed = 'copy'; });
+    });
     void map;
   }
   function pick(itemId) {
@@ -258,7 +272,7 @@
         html += `<td class="${inSel ? 'sel ' : ''}${bad ? 'conflict' : ''}" data-d="${d}" data-p="${p}">` + list.map(s => {
           const it = map[s.itemId];
           const sub = it ? (md === 'teacher' ? `${it.grade}${s.room ? ' · ' + s.room : ''}` : md === 'room' ? `${it.grade} · ${it.teacher || '미배정'}` : `${it.teacher || '미배정'}${s.room ? ' · ' + s.room : ''}`) : '';
-          return `<div class="tt-chip ${it ? it.kind : 'gone'}${conflictIds.has(s.id) ? ' bad' : ''}" data-slot="${s.id}" data-item="${esc(s.itemId)}">
+          return `<div class="tt-chip ${it ? it.kind : 'gone'}${conflictIds.has(s.id) ? ' bad' : ''}" data-slot="${s.id}" data-item="${esc(s.itemId)}"${interactive ? ' draggable="true" title="끌어서 옮기기 · 두 번 눌러 실습실 바꾸기"' : ''}>
             <b>${esc(it ? it.subject : '(삭제된 과목)')}</b><small>${esc(sub)}</small>${interactive ? `<button type="button" class="tt-x" data-del="${s.id}" title="빼기">×</button>` : ''}</div>`;
         }).join('') + '</td>';
       }
@@ -281,8 +295,18 @@
     g.querySelectorAll('td[data-d]').forEach(td => {
       td.addEventListener('mousedown', e => {
         if (e.target.closest('.tt-x')) return;
-        e.preventDefault();
+        if (document.activeElement && /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) document.activeElement.blur();
         const d = +td.dataset.d, p = +td.dataset.p;
+        const chip = e.target.closest('.tt-chip');
+        if (chip) { // 수업 조각: 누르면 그 블록 전체 선택(복사용), 끌면 옮기기
+          const slot = state.slots.find(s => s.id === chip.dataset.slot);
+          const ps = slot ? blockOf(slot).map(s => s.period) : [p];
+          const lo = Math.min(...ps), hi = Math.max(...ps);
+          if (e.shiftKey && sel) sel = { ...sel, d1: d, p1: p };
+          else sel = { d0: d, p0: lo, d1: d, p1: hi };
+          drag = false; paintSel(); return;
+        }
+        e.preventDefault();
         if (e.shiftKey && sel) sel = { ...sel, d1: d, p1: p };
         else sel = { d0: d, p0: p, d1: d, p1: p };
         drag = true; paintSel();
@@ -290,7 +314,21 @@
       td.addEventListener('mouseenter', () => { if (!drag || !sel) return; sel = { ...sel, d1: +td.dataset.d, p1: +td.dataset.p }; paintSel(); });
     });
     g.querySelectorAll('[data-del]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); removeSlot(b.dataset.del); }));
-    g.querySelectorAll('.tt-chip').forEach(ch => ch.addEventListener('dblclick', () => pick(ch.dataset.item)));
+    g.querySelectorAll('.tt-chip').forEach(ch => {
+      ch.addEventListener('dblclick', () => openSlotDialog(ch.dataset.slot));
+      ch.addEventListener('dragstart', e => { e.dataTransfer.setData('text/plain', 'slot:' + ch.dataset.slot); e.dataTransfer.effectAllowed = 'move'; });
+    });
+    g.querySelectorAll('td[data-d]').forEach(td => {
+      td.addEventListener('dragover', e => { e.preventDefault(); td.classList.add('drop'); });
+      td.addEventListener('dragleave', () => td.classList.remove('drop'));
+      td.addEventListener('drop', e => {
+        e.preventDefault(); td.classList.remove('drop');
+        const data = e.dataTransfer.getData('text/plain') || '', d = +td.dataset.d, p = +td.dataset.p;
+        if (window.RobotLock && !window.RobotLock.ok()) return;
+        if (data.indexOf('item:') === 0) openDropDialog(data.slice(5), d, p);
+        else if (data.indexOf('slot:') === 0) moveBlock(data.slice(5), d, p);
+      });
+    });
   }
   function paintSel() {
     $('#ttGrid').querySelectorAll('td[data-d]').forEach(td => {
@@ -343,6 +381,175 @@
     window.addEventListener('afterprint', done);
     window.print();
   }
+
+  // ── 끌어다 넣기: 몇 시간 넣을지 고르기 ──
+  let dropCtx = null;
+  function openDropDialog(itemId, d, p) {
+    const it = itemMap()[itemId]; if (!it) return;
+    const placed = state.slots.filter(s => s.itemId === itemId).length;
+    const left = Math.max(0, (Number(it.hours) || 0) - placed);
+    const max = state.periods - p;
+    const def = Math.max(1, Math.min(left || 1, max));
+    dropCtx = { itemId, d, p, n: def };
+    $('#dropTitle').textContent = `${it.subject} (${it.grade} · ${it.teacher || '미배정'})`;
+    $('#dropWhere').textContent = `${DAYS[d]}요일 ${p + 1}교시부터 아래로 · 시수 ${it.hours}시간 중 ${placed}시간 배치됨`;
+    $('#dropHours').innerHTML = Array.from({ length: max }, (_, i) => i + 1)
+      .map(n => `<button type="button" class="hour-btn${n === def ? ' active' : ''}" data-n="${n}">${n}시간<small>${p + 1}~${p + n}교시</small></button>`).join('');
+    $('#dropHours').querySelectorAll('[data-n]').forEach(b => b.addEventListener('click', () => {
+      dropCtx.n = +b.dataset.n;
+      $('#dropHours').querySelectorAll('.hour-btn').forEach(x => x.classList.toggle('active', x === b));
+    }));
+    $('#dropRoom').value = mode === 'room' && target ? target : (brush && brush.itemId === itemId ? brush.room : it.location || '');
+    $('#dropDialog').showModal();
+  }
+  $('#dropForm').addEventListener('submit', e => {
+    e.preventDefault();
+    if (!dropCtx) return;
+    const next = state.slots.slice(), room = $('#dropRoom').value.trim();
+    for (let i = 0; i < dropCtx.n; i++) place(next, dropCtx.itemId, room, dropCtx.d, dropCtx.p + i);
+    $('#dropDialog').close();
+    commit(next, `${DAYS[dropCtx.d]} ${dropCtx.p + 1}교시부터 ${dropCtx.n}시간 넣기를`);
+    dropCtx = null;
+  });
+
+  // ── 넣어 둔 수업 끌어서 옮기기: 같은 요일에 붙어 있는 같은 과목 블록을 통째로 ──
+  function blockOf(slot) {
+    const same = state.slots.filter(s => s.itemId === slot.itemId && s.day === slot.day && s.room === slot.room);
+    let lo = slot.period, hi = slot.period;
+    while (same.some(s => s.period === lo - 1)) lo--;
+    while (same.some(s => s.period === hi + 1)) hi++;
+    return same.filter(s => s.period >= lo && s.period <= hi);
+  }
+  function moveBlock(slotId, d, p) {
+    const slot = state.slots.find(s => s.id === slotId); if (!slot) return;
+    const block = blockOf(slot), dd = d - slot.day, dp = p - slot.period;
+    if (!dd && !dp) return;
+    if (block.some(s => s.period + dp < 0 || s.period + dp >= state.periods)) { alert(`${state.periods}교시를 넘어가서 옮길 수 없어요.`); return; }
+    const ids = new Set(block.map(s => s.id));
+    const next = state.slots.filter(s => !ids.has(s.id));
+    block.forEach(s => place(next, s.itemId, s.room, s.day + dd, s.period + dp));
+    commit(next, `${block.length}시간 블록 옮기기를`);
+  }
+
+  // ── 넣어 둔 수업: 실습실 바꾸기 · 빼기 ──
+  let slotCtx = null;
+  function openSlotDialog(slotId) {
+    const slot = state.slots.find(s => s.id === slotId); if (!slot) return;
+    const it = itemMap()[slot.itemId];
+    slotCtx = slot;
+    const block = blockOf(slot);
+    $('#slotTitle').textContent = it ? `${it.subject} (${it.grade} · ${it.teacher || '미배정'})` : '(삭제된 과목)';
+    $('#slotWhere').textContent = `${DAYS[slot.day]}요일 ${Math.min(...block.map(s => s.period)) + 1}~${Math.max(...block.map(s => s.period)) + 1}교시 · 지금 실습실: ${slot.room || '없음'}`;
+    $('#slotRoom').value = slot.room || '';
+    $('#slotScope').value = 'block';
+    $('#slotDialog').showModal();
+  }
+  $('#slotForm').addEventListener('submit', e => {
+    e.preventDefault();
+    if (!slotCtx || (window.RobotLock && !window.RobotLock.ok())) return;
+    const room = $('#slotRoom').value.trim(), scope = $('#slotScope').value;
+    const targetIds = new Set((scope === 'one' ? [slotCtx] : scope === 'block' ? blockOf(slotCtx) : state.slots.filter(s => s.itemId === slotCtx.itemId)).map(s => s.id));
+    const next = state.slots.map(s => (targetIds.has(s.id) ? { ...s, room } : s));
+    $('#slotDialog').close();
+    commit(next, `실습실을 '${room || '없음'}'(으)로 바꾸기를`);
+  });
+  $('#slotRemoveBtn').addEventListener('click', () => {
+    if (!slotCtx || (window.RobotLock && !window.RobotLock.ok())) return;
+    const ids = new Set(blockOf(slotCtx).map(s => s.id));
+    state.slots = state.slots.filter(s => !ids.has(s.id)); save();
+    $('#slotDialog').close(); render();
+  });
+  $('#slotBrushBtn').addEventListener('click', () => { if (slotCtx) pick(slotCtx.itemId); $('#slotDialog').close(); });
+
+  // ── 실습실 관리 ──
+  $('#roomManageBtn').addEventListener('click', () => { renderRoomList(); $('#roomDialog').showModal(); });
+  function allTimetableKeys() { return Object.keys(localStorage).filter(k => /^robot-timetable-/.test(k)); }
+  function renameRoomEverywhere(from, to) {
+    allTimetableKeys().forEach(k => {
+      try {
+        const st = JSON.parse(localStorage.getItem(k)); let changed = false;
+        st.slots.forEach(s => { if (s.room === from) { s.room = to; changed = true; } });
+        if (changed) localStorage.setItem(k, JSON.stringify(st));
+      } catch (_) {}
+    });
+    state = load();
+  }
+  function countRoomUse(name) {
+    return allTimetableKeys().reduce((n, k) => { try { return n + JSON.parse(localStorage.getItem(k)).slots.filter(s => s.room === name).length; } catch (_) { return n; } }, 0);
+  }
+  function renderRoomList() {
+    const list = roomList();
+    $('#roomList').innerHTML = list.map((r, i) => `<div class="room-row">
+        <input value="${esc(r)}" data-room-i="${i}" aria-label="실습실 이름">
+        <button type="button" class="mini-btn" data-up="${i}" ${i === 0 ? 'disabled' : ''} title="위로">▲</button>
+        <button type="button" class="mini-btn" data-down="${i}" ${i === list.length - 1 ? 'disabled' : ''} title="아래로">▼</button>
+        <button type="button" class="mini-btn danger" data-rm="${i}">삭제</button>
+        <span class="room-use">${countRoomUse(r)}칸</span></div>`).join('') || '<p class="empty-row">실습실이 없어요.</p>';
+    const L = () => roomList();
+    $('#roomList').querySelectorAll('[data-room-i]').forEach(inp => inp.addEventListener('change', () => {
+      if (window.RobotLock && !window.RobotLock.ok()) { renderRoomList(); return; }
+      const list = L(), i = +inp.dataset.roomI, from = list[i], to = inp.value.trim();
+      if (!to || to === from) { inp.value = from; return; }
+      if (list.includes(to)) { alert('이미 있는 이름이에요.'); inp.value = from; return; }
+      list[i] = to; saveRoomList(list); renameRoomEverywhere(from, to); renderRoomList(); render();
+    }));
+    $('#roomList').querySelectorAll('[data-up],[data-down]').forEach(b => b.addEventListener('click', () => {
+      if (window.RobotLock && !window.RobotLock.ok()) return;
+      const list = L(), i = +(b.dataset.up ?? b.dataset.down), j = b.dataset.up !== undefined ? i - 1 : i + 1;
+      [list[i], list[j]] = [list[j], list[i]]; saveRoomList(list); renderRoomList(); render();
+    }));
+    $('#roomList').querySelectorAll('[data-rm]').forEach(b => b.addEventListener('click', () => {
+      if (window.RobotLock && !window.RobotLock.ok()) return;
+      const list = L(), name = list[+b.dataset.rm], used = countRoomUse(name);
+      if (!confirm(`'${name}'을(를) 목록에서 지울까요?` + (used ? `\n시간표 ${used}칸에 이 실습실이 들어 있어요. 그 칸들은 실습실이 비게 됩니다.` : ''))) return;
+      list.splice(+b.dataset.rm, 1); saveRoomList(list); if (used) renameRoomEverywhere(name, ''); renderRoomList(); render();
+    }));
+  }
+  $('#roomAddForm').addEventListener('submit', e => {
+    e.preventDefault();
+    if (window.RobotLock && !window.RobotLock.ok()) return;
+    const name = $('#roomNew').value.trim(); if (!name) return;
+    const list = roomList(); if (list.includes(name)) { alert('이미 있는 이름이에요.'); return; }
+    list.push(name); saveRoomList(list); $('#roomNew').value = ''; renderRoomList(); render();
+  });
+
+  // ── 한글(.hwpx) 파일 만들기: 학교 서식의 표 3개(교과별 담당교사·교사별 시간표·실습실 시간표)를 채워서 내려받기 ──
+  function getText(url, binary) {
+    return new Promise((ok, fail) => {
+      const x = new XMLHttpRequest();
+      x.open('GET', url);
+      if (binary) x.responseType = 'arraybuffer';
+      x.onload = () => (x.status === 200 || x.status === 0) ? ok(binary ? new Uint8Array(x.response) : x.responseText) : fail(new Error(url + ' ' + x.status));
+      x.onerror = () => fail(new Error(url + ' 을(를) 불러오지 못했어요'));
+      x.send();
+    });
+  }
+  async function exportHwpx() {
+    try {
+      const H = window.HwpxExport, p = API().period();
+      const tpl = {};
+      await Promise.all(H.FILES.map(async n => { tpl[n] = n === 'mimetype' ? 'application/hwp+zip' : await getText('templates/hwpx-timetable/' + n); }));
+      let notes = {};
+      try { notes = JSON.parse(localStorage.getItem(`robot-hours-year-${p.year}-teacher-notes-v1`)) || {}; } catch (_) {}
+      const model = H.buildModel({
+        year: p.year, semester: p.semester, items: items(), teachers: API().teachers(), notes,
+        creditSheets: window.CurriculumAPI ? window.CurriculumAPI.creditSheets() : [],
+        slots: state.slots, periods: state.periods, rooms: roomList()
+      });
+      const blob = new Blob([H.zip(H.build(tpl, model))], { type: 'application/hwp+zip' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `${p.year}년 ${p.semester}학기 시간표 (로봇전기과).hwpx`;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+      const miss = model.grades.flatMap(g => g.subjects.filter(s => !s.credit).map(s => `${g.grade}학년 ${s.name}`));
+      flash('한글 파일을 내려받았어요.' + (miss.length ? ` (학점배당표에서 단위수를 못 찾은 과목 ${miss.length}개: 빈칸)` : ''));
+      window.__lastHwpxMissing = miss;
+    } catch (err) {
+      alert('한글 파일을 만들지 못했어요: ' + err.message);
+    }
+  }
+  $('#ttHwpxBtn').addEventListener('click', exportHwpx);
 
   function esc(v) {
     return String(v ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));

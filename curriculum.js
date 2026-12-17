@@ -47,6 +47,7 @@
     return { source: up.source, credit: merge('credit'), unit: merge('unit') };
   }
   function creditSheets() { return data().credit || []; }
+  window.CurriculumAPI = { creditSheets: () => creditSheets() }; // 한글 내보내기에서 단위수를 찾을 때 사용
   function unitYears() { return (data().unit || []).map(s => s.year); }
   function loadUnit(y) {
     try { const m = JSON.parse(localStorage.getItem(unitKey(y))); if (m && Array.isArray(m.courses)) return m; } catch (_) {}
