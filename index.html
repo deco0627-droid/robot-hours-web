@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>2027학년도 1학기 로봇전기과 교과배정표</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <p class="eyebrow">2027학년도 · 1학기 · 로봇전기과</p>
+      <h1>교과배정 및 시수 계산표</h1>
+    </div>
+    <div class="actions">
+      <button id="resetBtn" class="button secondary" type="button">초기화</button>
+      <button id="csvBtn" class="button secondary" type="button">CSV 저장</button>
+      <button id="printBtn" class="button" type="button">인쇄</button>
+    </div>
+  </header>
+
+  <main>
+    <nav class="year-bar" aria-label="학년도 선택">
+      <div id="yearTabs" class="year-tabs"></div>
+      <button id="addYearBtn" class="button toolbar-button secondary-tool" type="button">＋ 학년도 추가</button>
+    </nav>
+    <nav class="semester-tabs" aria-label="학기 선택">
+      <button class="semester-tab active" data-semester="1" type="button">1학기</button>
+      <button class="semester-tab" data-semester="2" type="button">2학기</button>
+    </nav>
+    <div class="toolbar">
+      <label class="search">
+        <span>검색</span>
+        <input id="searchInput" type="search" placeholder="과목 또는 교사명">
+      </label>
+      <button id="addSubjectBtn" class="button toolbar-button" type="button">＋ 과목 추가</button>
+      <button id="addTeacherBtn" class="button toolbar-button secondary-tool" type="button">＋ 교사 추가</button>
+      <button id="deleteModeBtn" class="button toolbar-button delete-mode-button" type="button" aria-pressed="false">− 삭제 모드</button>
+    </div>
+
+    <div class="workspace">
+      <section class="grades-panel" aria-label="학년별 교과 배정">
+        <div class="grades-grid" id="gradesGrid"></div>
+      </section>
+      <aside class="summary-panel" aria-label="교사별 시수">
+        <div class="summary-heading">
+          <h2>교사별 시수</h2>
+          <input id="teacherSearch" type="search" placeholder="교사 검색">
+        </div>
+        <div class="summary-grid" id="summaryGrid"></div>
+      </aside>
+    </div>
+  </main>
+
+  <dialog id="editDialog">
+    <form id="editForm" method="dialog">
+      <div class="dialog-head">
+        <div>
+          <p class="dialog-grade" id="dialogGrade"></p>
+          <h2 id="dialogTitle">과목 수정</h2>
+        </div>
+        <button class="dialog-close" id="dialogClose" type="button" aria-label="닫기">×</button>
+      </div>
+      <input id="editId" type="hidden">
+      <label>과목명
+        <input id="editSubject" type="text" required>
+      </label>
+      <div class="dialog-row">
+        <label>학년
+          <select id="editGrade">
+            <option value="1학년">1학년</option>
+            <option value="2학년">2학년</option>
+            <option value="3학년">3학년</option>
+          </select>
+        </label>
+        <label>구분
+          <select id="editKind">
+            <option value="theory">이론</option>
+            <option value="practice">실습</option>
+          </select>
+        </label>
+        <label>시수
+          <input id="editHours" type="number" min="0" max="99" step="1" required>
+        </label>
+      </div>
+      <label class="theory-option" id="theoryOption">
+        <input id="editTheoryDouble" type="checkbox">
+        이론 2개반 적용 (반당 시수 × 2)
+      </label>
+      <label>담당 교사
+        <select id="editTeacher"></select>
+      </label>
+      <div class="dialog-actions">
+        <button class="button danger-button" id="deleteSubjectBtn" type="button">삭제</button>
+        <button class="button secondary dialog-cancel" id="dialogCancel" type="button">취소</button>
+        <button class="button" type="submit">저장</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="yearDialog">
+    <form id="yearForm" method="dialog">
+      <div class="dialog-head">
+        <div>
+          <p class="dialog-grade">학년도 관리</p>
+          <h2>새 학년도 추가</h2>
+        </div>
+        <button class="dialog-close" id="yearDialogClose" type="button" aria-label="닫기">×</button>
+      </div>
+      <label>학년도
+        <input id="yearName" type="number" min="2027" max="2099" step="1" value="2028" required>
+      </label>
+      <label>시작 방식
+        <select id="yearCopySource">
+          <option value="">빈 시트로 시작</option>
+          <option value="2027">2027년 1·2학기 배정표 전체 복사</option>
+        </select>
+      </label>
+      <div class="dialog-actions">
+        <button class="button secondary dialog-cancel" id="yearDialogCancel" type="button">취소</button>
+        <button class="button" type="submit">학년도 추가</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="teacherDialog">
+    <form id="teacherForm" method="dialog">
+      <div class="dialog-head">
+        <div>
+          <p class="dialog-grade">교사 목록 관리</p>
+          <h2>교사 추가·삭제</h2>
+        </div>
+        <button class="dialog-close" id="teacherDialogClose" type="button" aria-label="닫기">×</button>
+      </div>
+      <label>교사명
+        <input id="teacherName" type="text" required>
+      </label>
+      <div id="teacherManageList" class="teacher-manage-list"></div>
+      <div class="dialog-actions">
+        <button class="button secondary dialog-cancel" id="teacherDialogCancel" type="button">닫기</button>
+        <button class="button" type="submit">교사 추가</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
