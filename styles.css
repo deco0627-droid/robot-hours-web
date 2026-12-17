@@ -530,3 +530,127 @@ dialog input, dialog select {
   body.curriculum-mode { height: auto; overflow: visible; }
   body.curriculum-mode main { height: auto; overflow: visible; }
 }
+
+/* ── 능력단위 편집 · 업로드 ── */
+.curriculum-tools { display: flex; gap: 6px; flex-wrap: wrap; }
+.curriculum-tools .active { color: white; background: var(--blue); border-color: var(--blue); }
+.unit-warn { margin: 4px 0 0; color: var(--danger); font-size: 12px; font-weight: 700; }
+.curriculum-table td.warn { color: var(--danger); background: var(--danger-soft) !important; }
+.curriculum-table th.edit-col, .curriculum-table td.edit-col { background: #fbfcff; }
+.link-btn { border: 0; background: none; color: var(--blue); font-weight: 800; cursor: pointer; font: inherit; }
+.mini-btn { border: 1px solid var(--line); border-radius: 6px; padding: 2px 8px; background: white; cursor: pointer; font-size: 11px; font-weight: 700; color: var(--ink); }
+.mini-btn.add { color: var(--blue); border-color: #c9d6fb; background: var(--blue-soft); }
+.dialog-sub { margin: 10px 0 4px; color: var(--muted); font-size: 12px; font-weight: 700; }
+.unit-sems { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.unit-sems label { font-size: 12px; }
+.form-msg { min-height: 16px; margin: 4px 0 0; color: var(--danger); font-size: 12px; font-weight: 700; }
+#lockMenu #lockNowBtn { width: 100%; margin-bottom: 6px; }
+
+/* ── 잠금 ── */
+.lock-button { white-space: nowrap; }
+body:not(.locked) .lock-button { background: rgba(22,132,91,.85); border-color: rgba(255,255,255,.35); }
+body.locked .tt-x, body.locked .assignment-delete.visible, body.locked .summary-delete.visible { display: none; }
+body.locked #addSubjectBtn, body.locked #addTeacherBtn, body.locked #deleteModeBtn, body.locked #addYearBtn,
+body.locked #unitEditBtn, body.locked #uploadXlsxBtn, body.locked #ttFillBtn, body.locked #ttClearBtn,
+body.locked #ttPasteBtn, body.locked #ttResetBtn { opacity: .55; }
+
+/* ── 시간표 ── */
+.timetable-pane { gap: 8px; }
+.tt-toolbar { display: flex; align-items: end; gap: 10px; flex-wrap: wrap; }
+.tt-toolbar label { display: grid; gap: 4px; color: var(--muted); font-size: 12px; font-weight: 800; }
+.tt-toolbar select, .tt-side input, .tt-brush input {
+  height: 34px; border: 1px solid var(--line); border-radius: 8px; padding: 0 8px; background: white; color: var(--ink);
+}
+.tt-period { align-self: center; font-size: 16px; }
+.tt-spacer { flex: 1; }
+.tt-workspace { display: grid; grid-template-columns: 290px minmax(0, 1fr); gap: 12px; flex: 1; min-height: 0; }
+.tt-side { display: flex; flex-direction: column; gap: 8px; min-height: 0; }
+.tt-brush { display: grid; gap: 6px; padding: 10px; border: 1px solid #c9d6fb; border-radius: 10px; background: var(--blue-soft); font-size: 12px; }
+.tt-brush > span { color: var(--muted); font-weight: 800; }
+.tt-brush label { display: grid; gap: 3px; color: var(--muted); font-weight: 700; }
+.tt-palette { flex: 1; min-height: 0; overflow: auto; display: grid; align-content: start; gap: 5px; }
+.tt-item {
+  position: relative; display: grid; gap: 2px; text-align: left; padding: 7px 46px 7px 10px;
+  border: 1px solid var(--line); border-left: 4px solid var(--blue); border-radius: 8px; background: white; cursor: pointer; color: var(--ink);
+}
+.tt-item.practice { border-left-color: var(--green); }
+.tt-item.dim { opacity: .55; }
+.tt-item.active { outline: 2px solid var(--blue); background: var(--blue-soft); opacity: 1; }
+.tt-item-name { font-weight: 800; font-size: 13px; }
+.tt-item-meta { color: var(--muted); font-size: 11px; }
+.tt-count { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); font-size: 12px; font-weight: 800; color: var(--muted); }
+.tt-count.done { color: var(--green); }
+.tt-count.over { color: var(--danger); }
+.tt-main { display: flex; flex-direction: column; gap: 8px; min-height: 0; overflow: auto; }
+.tt-actions { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.tt-hint { color: var(--muted); font-size: 12px; }
+.tt-hint.flash { color: var(--blue); font-weight: 800; }
+.tt-grid-wrap { background: white; border: 1px solid var(--line); border-radius: 10px; overflow: auto; }
+.tt-grid { width: 100%; border-collapse: collapse; table-layout: fixed; user-select: none; }
+.tt-grid th { background: #eef2fb; color: #2a3550; font-size: 13px; padding: 6px; border: 1px solid var(--line); }
+.tt-grid th.tt-corner { width: 44px; }
+.tt-grid tbody th { width: 44px; }
+.tt-grid td { height: 62px; vertical-align: top; padding: 3px; border: 1px solid var(--line); cursor: cell; }
+.tt-grid td.sel { background: #e3ebff; box-shadow: inset 0 0 0 2px var(--blue); }
+.tt-grid td.conflict { background: var(--danger-soft); }
+.tt-chip { position: relative; display: grid; gap: 1px; margin-bottom: 2px; padding: 3px 18px 3px 6px; border-radius: 6px; background: var(--blue-soft); border-left: 3px solid var(--blue); font-size: 11px; line-height: 1.25; }
+.tt-chip.practice { background: var(--green-soft); border-left-color: var(--green); }
+.tt-chip.gone { background: #f1f1f1; border-left-color: #999; color: #777; }
+.tt-chip.bad { background: #ffe1de; border-left-color: var(--danger); }
+.tt-chip small { color: var(--muted); font-size: 10px; }
+.tt-x { position: absolute; right: 2px; top: 2px; border: 0; background: none; color: var(--muted); cursor: pointer; font-size: 13px; line-height: 1; display: none; }
+.tt-chip:hover .tt-x { display: block; }
+.tt-conflicts { padding: 8px 10px; border-radius: 8px; background: var(--green-soft); font-size: 12px; }
+.tt-conflicts.has { background: var(--danger-soft); color: #7a1d14; display: grid; gap: 2px; }
+.tt-conflicts .ok { color: var(--green); font-weight: 800; }
+.tt-print { display: none; }
+/* A4 인쇄용 시간표: 인쇄 직전에 화면 밖에 그려서 크기를 재고 한 장에 맞게 줄인다 */
+body.print-tt #ttPrint { display: block; position: absolute; left: -10000px; top: 0; background: white; color: var(--ink); }
+.tt-print h1 { margin: 0 0 6px; font-size: 15px; text-align: center; }
+.tt-print-grid { display: grid; grid-template-columns: repeat(var(--tt-cols, 3), 1fr); gap: 6px; }
+.tt-print section { break-inside: avoid; }
+.tt-print h2 { margin: 0 0 2px; font-size: 11px; }
+.tt-print .tt-grid th { font-size: 9px; padding: 2px; background: #eef2fb !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.tt-print .tt-grid td { height: auto; min-height: 20px; padding: 1px; }
+.tt-print .tt-chip { font-size: 8px; padding: 1px 3px; margin-bottom: 1px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.tt-print .tt-chip small { font-size: 7px; }
+.tt-print.single .tt-grid th { font-size: 13px; padding: 5px; }
+.tt-print.single .tt-grid td { height: 22mm; padding: 3px; }
+.tt-print.single .tt-chip { font-size: 12px; padding: 3px 6px; }
+.tt-print.single .tt-chip small { font-size: 10px; }
+.tt-print .tt-grid tbody th, .tt-print .tt-grid th.tt-corner { width: 24px; }
+@media (max-width: 1000px) {
+  .tt-workspace { grid-template-columns: 1fr; }
+  .tt-palette { max-height: 260px; }
+}
+@media print {
+  .view-tabs, .curriculum-tools, .lock-button, .edit-col { display: none !important; }
+  body.print-tt > *:not(#ttPrint) { display: none !important; }
+  body.print-tt { height: auto; overflow: visible; background: white; }
+  body.print-tt #ttPrint { display: block !important; }
+  body.print-tt #ttPrint { position: static; left: auto; }
+  body[data-view="credit"], body[data-view="unit"] { height: auto; overflow: visible; }
+  body[data-view="credit"] main, body[data-view="unit"] main { height: auto; overflow: visible; }
+}
+
+/* ── 학년도·학기 한 버튼으로: '2027년' ↔ 'N학기' 번갈아 표시, 누르면 학기 메뉴 ── */
+#viewHours { position: relative; }
+.semester-tabs {
+  position: absolute; z-index: 20; display: none; margin: 0; padding: 6px; gap: 6px;
+  background: white; border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 8px 24px rgba(23,32,51,.16);
+}
+.semester-tabs.open { display: flex; }
+.year-flip { position: relative; display: inline-grid; place-items: center; min-width: 104px; padding: 0 22px 0 14px; overflow: hidden; }
+.year-flip .yf-a, .year-flip .yf-b { grid-area: 1 / 1; animation: yearFlip 3.2s infinite; }
+.year-flip .yf-b { animation-delay: -1.6s; }
+.year-flip .yf-caret { position: absolute; right: 8px; font-size: 10px; opacity: .8; }
+@keyframes yearFlip {
+  0%, 42% { opacity: 1; transform: translateY(0); }
+  50%, 92% { opacity: 0; transform: translateY(-6px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .year-flip { display: inline-flex; gap: 4px; }
+  .year-flip .yf-a, .year-flip .yf-b { animation: none; grid-area: auto; }
+}
+@media print { .semester-tabs { display: none !important; } }

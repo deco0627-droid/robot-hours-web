@@ -33,9 +33,26 @@
       refreshTeacherOptions();
       document.querySelector('.eyebrow').textContent =
         `${activeYear}학년도 · ${activeSemester}학기 · 로봇전기과`;
+      closeSemesterMenu();
+      renderYearTabs();
       renderGrades();
       renderSummary();
     });
+  });
+
+  // 학기 메뉴: 선택된 학년도 버튼 바로 아래에 띄움
+  const semesterMenu = document.querySelector('.semester-tabs');
+  function toggleSemesterMenu(button) {
+    if (semesterMenu.classList.contains('open')) { closeSemesterMenu(); return; }
+    const host = semesterMenu.offsetParent || document.body;
+    const b = button.getBoundingClientRect(), h = host.getBoundingClientRect();
+    semesterMenu.style.left = (b.left - h.left) + 'px';
+    semesterMenu.style.top = (b.bottom - h.top + 4) + 'px';
+    semesterMenu.classList.add('open');
+  }
+  function closeSemesterMenu() { semesterMenu.classList.remove('open'); }
+  document.addEventListener('click', e => {
+    if (!e.target.closest('.semester-tabs') && !e.target.closest('.year-flip')) closeSemesterMenu();
   });
 
   searchInput.addEventListener('input', renderGrades);
@@ -97,11 +114,16 @@
 
   function renderYearTabs() {
     const tabs = document.querySelector('#yearTabs');
-    tabs.innerHTML = getYearCatalog().map(year =>
-      `<button type="button" class="year-tab${year === activeYear ? ' active' : ''}" data-year="${year}">${year}</button>`
+    // 선택된 학년도 버튼은 '2027년'과 'N학기'가 번갈아 보이고, 누르면 1학기·2학기 메뉴가 열림 (학기 줄을 따로 두지 않음)
+    tabs.innerHTML = getYearCatalog().map(year => year === activeYear
+      ? `<button type="button" class="year-tab active year-flip" data-year="${year}" aria-haspopup="true" title="눌러서 학기 바꾸기">
+          <span class="yf-a">${year}년</span><span class="yf-b">${activeSemester}학기</span><span class="yf-caret">▾</span></button>`
+      : `<button type="button" class="year-tab" data-year="${year}">${year}</button>`
     ).join('');
     tabs.querySelectorAll('.year-tab').forEach(button => {
       button.addEventListener('click', () => {
+        if (button.dataset.year === activeYear) { toggleSemesterMenu(button); return; }
+        closeSemesterMenu();
         activeYear = button.dataset.year;
         data = getActiveData();
         edited = loadEdited();
@@ -459,6 +481,7 @@
         setTeacherNote(input.dataset.noteTeacher, input.value.trim());
       });
     });
+    window.dispatchEvent(new CustomEvent('robot-hours-change'));
   }
 
   function teacherNotesKey() {
@@ -734,4 +757,11 @@
       '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
     })[char]);
   }
+
+  // 시간표(timetable.js)가 현재 학년도·학기의 교과배정을 읽어 가는 창구 (읽기 전용)
+  window.RobotHours = {
+    items: () => allItems(),
+    teachers: () => getTeachers(),
+    period: () => ({ year: activeYear, semester: activeSemester })
+  };
 })();

@@ -32,6 +32,7 @@
       <h1>교과배정 및 시수 계산표</h1>
     </div>
     <div class="actions">
+      <button id="lockBtn" class="button secondary lock-button" type="button">🔒 보기 전용</button>
       <button id="resetBtn" class="button secondary" type="button">초기화</button>
       <button id="csvBtn" class="button secondary" type="button">CSV 저장</button>
       <button id="printBtn" class="button" type="button">인쇄</button>
@@ -43,6 +44,7 @@
       <button class="view-tab active" data-view="hours" type="button">교과배정·시수</button>
       <button class="view-tab" data-view="credit" type="button">학점배당표</button>
       <button class="view-tab" data-view="unit" type="button">실무 과목 능력단위</button>
+      <button class="view-tab" data-view="timetable" type="button">시간표·실습실</button>
     </nav>
     <div id="viewHours" class="view-pane">
     <nav class="year-bar" aria-label="학년도 선택">
@@ -79,12 +81,141 @@
     <section id="viewCurriculum" class="view-pane curriculum-pane" hidden>
       <div class="curriculum-head">
         <div id="entryTabs" class="year-tabs" aria-label="입학년도 선택"></div>
-        <p id="curriculumSource" class="curriculum-source"></p>
+        <div class="curriculum-tools">
+          <button id="unitEditBtn" class="button toolbar-button secondary-tool" type="button">✎ 실무 과목 편집</button>
+          <button id="addCourseBtn" class="button toolbar-button" type="button" hidden>＋ 실무 과목 추가</button>
+          <button id="uploadXlsxBtn" class="button toolbar-button secondary-tool" type="button" title="같은 서식(교육과정 학점 배당표) 엑셀을 올리면 그 내용으로 바뀝니다">⬆ 엑셀 업로드</button>
+          <button id="restoreBaseBtn" class="button toolbar-button secondary-tool" type="button" hidden>원본으로 되돌리기</button>
+          <input id="uploadXlsxInput" type="file" accept=".xlsx,.xlsm" hidden>
+        </div>
       </div>
+      <p id="curriculumSource" class="curriculum-source"></p>
       <div id="curriculumInfo" class="curriculum-info"></div>
       <div class="curriculum-scroll"><table id="curriculumTable" class="curriculum-table"></table></div>
     </section>
+    <section id="viewTimetable" class="view-pane timetable-pane" hidden>
+      <div class="tt-toolbar">
+        <strong id="ttPeriodLabel" class="tt-period"></strong>
+        <label>보기
+          <select id="ttMode">
+            <option value="grade">학년별</option>
+            <option value="teacher">교사별</option>
+            <option value="room">실습실별</option>
+          </select>
+        </label>
+        <label>대상 <select id="ttTarget"></select></label>
+        <label>교시
+          <select id="ttPeriods"><option value="6">6교시</option><option value="7">7교시</option><option value="8">8교시</option></select>
+        </label>
+        <span class="tt-spacer"></span>
+        <button id="ttPrintOne" class="button toolbar-button secondary-tool" type="button">🖨 이 시간표 A4</button>
+        <button id="ttPrintAll" class="button toolbar-button" type="button">🖨 전체 모아 A4 한 장</button>
+        <button id="ttResetBtn" class="button toolbar-button delete-mode-button" type="button">배치 모두 지우기</button>
+      </div>
+      <div class="tt-workspace">
+        <aside class="tt-side">
+          <input id="ttSearch" type="search" placeholder="과목·교사 검색">
+          <div id="ttBrushBox" class="tt-brush" hidden>
+            <span>넣을 과목</span>
+            <b id="ttBrushName"></b>
+            <label>실습실 <input id="ttBrushRoom" list="practiceRoomOptions" placeholder="예: 전기회로실"></label>
+            <label>글로 넣기 <input id="ttQuick" placeholder="예: 월3-4, 수5-7"></label>
+            <button id="ttQuickBtn" class="button toolbar-button" type="button">넣기</button>
+          </div>
+          <div id="ttPalette" class="tt-palette"></div>
+        </aside>
+        <div class="tt-main">
+          <div class="tt-actions">
+            <button id="ttFillBtn" class="button toolbar-button" type="button">넣기 (Enter)</button>
+            <button id="ttClearBtn" class="button toolbar-button secondary-tool" type="button">비우기 (Del)</button>
+            <button id="ttCopyBtn" class="button toolbar-button secondary-tool" type="button">복사 (Ctrl+C)</button>
+            <button id="ttPasteBtn" class="button toolbar-button secondary-tool" type="button">붙여넣기 (Ctrl+V)</button>
+            <span id="ttHint" class="tt-hint">칸을 드래그해서 블록으로 고르세요 (Shift+클릭으로 넓히기)</span>
+          </div>
+          <div id="ttGrid" class="tt-grid-wrap"></div>
+          <div id="ttConflicts" class="tt-conflicts"></div>
+        </div>
+      </div>
+    </section>
   </main>
+  <div id="ttPrint" class="tt-print" hidden></div>
+
+  <dialog id="lockDialog">
+    <form id="lockForm" method="dialog">
+      <div class="dialog-head">
+        <div><p class="dialog-grade">수정 잠금</p><h2>비밀번호를 입력하세요</h2></div>
+        <button class="dialog-close" type="button" data-close aria-label="닫기">×</button>
+      </div>
+      <p class="dialog-sub">보기는 누구나 할 수 있고, 고치려면 비밀번호가 필요해요. 한 번 풀면 이 창을 닫을 때까지 유지됩니다.</p>
+      <label>비밀번호 <input id="lockPw" type="password" inputmode="numeric" autocomplete="current-password" required></label>
+      <p id="lockMsg" class="form-msg"></p>
+      <div class="dialog-actions">
+        <button class="button secondary dialog-cancel" type="button" data-close>취소</button>
+        <button class="button" type="submit">잠금 풀기</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="lockMenu">
+    <form id="pwChangeForm" method="dialog">
+      <div class="dialog-head">
+        <div><p class="dialog-grade">수정 잠금</p><h2>잠그기 · 비밀번호 바꾸기</h2></div>
+        <button class="dialog-close" type="button" data-close aria-label="닫기">×</button>
+      </div>
+      <button id="lockNowBtn" class="button" type="button">🔒 지금 잠그기</button>
+      <p class="dialog-sub">비밀번호 바꾸기</p>
+      <label>지금 비밀번호 <input id="pwCurrent" type="password" autocomplete="current-password"></label>
+      <label>새 비밀번호 <input id="pwNew" type="password" autocomplete="new-password"></label>
+      <label>새 비밀번호 확인 <input id="pwNew2" type="password" autocomplete="new-password"></label>
+      <p id="pwMsg" class="form-msg"></p>
+      <div class="dialog-actions">
+        <button class="button secondary dialog-cancel" type="button" data-close>닫기</button>
+        <button class="button" type="submit">비밀번호 바꾸기</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="courseDialog">
+    <form id="courseForm" method="dialog">
+      <div class="dialog-head">
+        <div><p class="dialog-grade">실무 과목 능력단위</p><h2 id="courseTitle">실무 과목</h2></div>
+        <button class="dialog-close" type="button" data-close aria-label="닫기">×</button>
+      </div>
+      <input id="courseIndex" type="hidden">
+      <label>과목명 <input id="courseName" type="text" required></label>
+      <label>운영 학점 <input id="courseCredits" type="number" min="0" max="99" step="1" required></label>
+      <label id="coursePosRow">넣을 위치 <select id="coursePos"></select></label>
+      <div class="dialog-actions">
+        <button class="button danger-button" id="courseDeleteBtn" type="button">과목 삭제</button>
+        <button class="button secondary dialog-cancel" type="button" data-close>취소</button>
+        <button class="button" type="submit">저장</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="unitDialog">
+    <form id="unitForm" method="dialog">
+      <div class="dialog-head">
+        <div><p class="dialog-grade">능력단위</p><h2 id="unitTitle">능력단위</h2></div>
+        <button class="dialog-close" type="button" data-close aria-label="닫기">×</button>
+      </div>
+      <input id="unitCourse" type="hidden"><input id="unitIndex" type="hidden">
+      <label>학습영역(능력단위) <input id="unitName" type="text" required></label>
+      <div class="dialog-row">
+        <label>능력단위코드 <input id="unitCode" type="text" placeholder="1903010406_16v3"></label>
+        <label>수준 <input id="unitLevel" type="text"></label>
+        <label>표준 훈련시간 <input id="unitStd" type="text"></label>
+      </div>
+      <p class="dialog-sub">학기별 이수학점 (이수시간 = 학점 × 16 자동 계산)</p>
+      <div id="unitSems" class="unit-sems"></div>
+      <label>표시(선택) <input id="unitMark" type="text" maxlength="4" placeholder="예: 과"></label>
+      <div class="dialog-actions">
+        <button class="button danger-button" id="unitDeleteBtn" type="button">삭제</button>
+        <button class="button secondary dialog-cancel" type="button" data-close>취소</button>
+        <button class="button" type="submit">저장</button>
+      </div>
+    </form>
+  </dialog>
 
   <dialog id="editDialog">
     <form id="editForm" method="dialog">
@@ -187,7 +318,10 @@
 
   <script src="data.js"></script>
   <script src="app.js"></script>
+  <script src="curriculum-parse.js"></script>
   <script src="curriculum-data.js"></script>
   <script src="curriculum.js"></script>
+  <script src="timetable.js"></script>
+  <script src="lock.js"></script>
 </body>
 </html>
