@@ -165,7 +165,9 @@
       teacher: edited[id]?.teacher ?? item.teacher,
       hours: edited[id]?.hours ?? item.hours,
       kind: edited[id]?.kind ?? kind,
-      theoryDouble: edited[id]?.theoryDouble ?? item.theoryDouble ?? false
+      theoryDouble: edited[id]?.theoryDouble ?? item.theoryDouble ?? false,
+      location: edited[id]?.location ?? item.location ?? '',
+      subjectNote: edited[id]?.subjectNote ?? item.subjectNote ?? ''
     };
   }
 
@@ -197,6 +199,9 @@
     gradesGrid.querySelectorAll('.assignment-delete').forEach(button => {
       button.addEventListener('click', () => deleteAssignmentFromCard(button.dataset.id, button.dataset.subject));
     });
+    gradesGrid.querySelectorAll('.subject-location, .subject-note').forEach(input => {
+      input.addEventListener('change', () => saveSubjectDetail(input));
+    });
     gradesGrid.querySelectorAll('.teacher-select').forEach(select => {
       select.addEventListener('change', () => {
         const item = allItems().find(entry => entry.id === select.dataset.id);
@@ -208,7 +213,9 @@
           hours: item.hours,
           teacher: select.value,
           grade: item.grade,
-          theoryDouble: item.theoryDouble
+          theoryDouble: item.theoryDouble,
+          location: item.location,
+          subjectNote: item.subjectNote
         };
         if (item.id.startsWith('custom-')) {
           edited.addedItems = (edited.addedItems || []).map(entry => entry.id === item.id ? changed : entry);
@@ -244,6 +251,12 @@
       <article class="assignment-row">
         <div class="assignment-info">
           <h3>${escapeHtml(item.subject)}</h3>
+          <div class="subject-meta-inputs">
+            ${item.kind === 'practice' ? `
+              <input class="subject-location" list="practiceRoomOptions" data-id="${escapeHtml(item.id)}" value="${escapeHtml(item.location || '')}" placeholder="실습실">
+            ` : ''}
+            <input class="subject-note" data-id="${escapeHtml(item.id)}" value="${escapeHtml(item.subjectNote || '')}" placeholder="과목 비고">
+          </div>
           <select class="teacher-select" data-id="${escapeHtml(item.id)}" aria-label="${escapeHtml(item.subject)} 담당 교사">${teacherOptions}</select>
         </div>
         <div class="edit-row">
@@ -253,6 +266,34 @@
         </div>
       </article>
     `;
+  }
+
+  function saveSubjectDetail(input) {
+    const id = input.dataset.id;
+    const item = allItems().find(entry => entry.id === id);
+    if (!item) return;
+    const card = input.closest('.assignment-row');
+    const locationInput = card?.querySelector('.subject-location');
+    const noteInput = card?.querySelector('.subject-note');
+    const changed = {
+      id: item.id,
+      subject: item.subject,
+      kind: item.kind,
+      hours: item.hours,
+      teacher: item.teacher,
+      grade: item.grade,
+      theoryDouble: item.theoryDouble,
+      location: locationInput?.value.trim() || item.location || '',
+      subjectNote: noteInput?.value.trim() || item.subjectNote || ''
+    };
+    if (item.id.startsWith('custom-')) {
+      edited.addedItems = (edited.addedItems || []).map(entry =>
+        entry.id === item.id ? changed : entry
+      );
+    } else {
+      edited[item.id] = changed;
+    }
+    localStorage.setItem(storageKey(), JSON.stringify(edited));
   }
 
   function matches(item, query) {
@@ -271,6 +312,8 @@
       item.theoryDouble ? Math.max(0, Number(item.hours) / 2) : item.hours;
     document.querySelector('#editTeacher').value = item.teacher || '';
     document.querySelector('#editGrade').value = item.grade;
+    document.querySelector('#editLocation').value = item.location || '';
+    document.querySelector('#editSubjectNote').value = item.subjectNote || '';
     document.querySelector('#editTheoryDouble').checked =
       item.kind === 'theory' && item.theoryDouble === true;
     document.querySelector('#deleteSubjectBtn').style.display = '';
@@ -306,6 +349,8 @@
     document.querySelector('#editHours').value = 2;
     document.querySelector('#editGrade').value = '1학년';
     document.querySelector('#editTeacher').value = '';
+    document.querySelector('#editLocation').value = '';
+    document.querySelector('#editSubjectNote').value = '';
     document.querySelector('#editTheoryDouble').checked = false;
     document.querySelector('#deleteSubjectBtn').style.display = 'none';
     updateTheoryOption();
@@ -352,7 +397,9 @@
       hours,
       teacher: document.querySelector('#editTeacher').value,
       grade: document.querySelector('#editGrade').value,
-      theoryDouble
+      theoryDouble,
+      location: document.querySelector('#editLocation').value.trim(),
+      subjectNote: document.querySelector('#editSubjectNote').value.trim()
     };
     if (id.startsWith('custom-')) {
       const exists = (edited.addedItems || []).some(item => item.id === id);
@@ -466,7 +513,9 @@
         teacher: editedState[id]?.teacher ?? item.teacher,
         hours: editedState[id]?.hours ?? item.hours,
         kind: editedState[id]?.kind ?? 'theory',
-        theoryDouble: editedState[id]?.theoryDouble ?? item.theoryDouble ?? false
+        theoryDouble: editedState[id]?.theoryDouble ?? item.theoryDouble ?? false,
+        location: editedState[id]?.location ?? item.location ?? '',
+        subjectNote: editedState[id]?.subjectNote ?? item.subjectNote ?? ''
       };
     }).filter(Boolean);
     const practice = base.practice.map((item, index) => {
@@ -478,7 +527,9 @@
         teacher: editedState[id]?.teacher ?? item.teacher,
         hours: editedState[id]?.hours ?? item.hours,
         kind: editedState[id]?.kind ?? 'practice',
-        theoryDouble: editedState[id]?.theoryDouble ?? item.theoryDouble ?? false
+        theoryDouble: editedState[id]?.theoryDouble ?? item.theoryDouble ?? false,
+        location: editedState[id]?.location ?? item.location ?? '',
+        subjectNote: editedState[id]?.subjectNote ?? item.subjectNote ?? ''
       };
     }).filter(Boolean);
     (editedState.addedItems || []).forEach(item => {
@@ -649,9 +700,9 @@
   }
 
   function downloadCsv() {
-    const rows = [['학년', '구분', '과목명', '담당교사', '시수']];
+    const rows = [['학년', '구분', '과목명', '담당교사', '시수', '실습실', '과목 비고']];
     allItems().forEach(item => {
-      rows.push([item.grade, item.kind === 'theory' ? '이론' : '실습', item.subject, item.teacher || '미배정', item.hours]);
+      rows.push([item.grade, item.kind === 'theory' ? '이론' : '실습', item.subject, item.teacher || '미배정', item.hours, item.location || '', item.subjectNote || '']);
     });
     rows.push([]);
     rows.push(['교사명', '이론 시수', '실습 시수', '합계', '비고']);

@@ -17,6 +17,15 @@
     <option value="홍보담당">
     <option value="보직교사">
   </datalist>
+  <datalist id="practiceRoomOptions">
+    <option value="전기회로실">
+    <option value="전기기기실">
+    <option value="전자개발실">
+    <option value="로봇개발실">
+    <option value="내선공사실">
+    <option value="전기설비실">
+    <option value="프로그램실">
+  </datalist>
   <header class="topbar">
     <div>
       <p class="eyebrow">2027학년도 · 1학기 · 로봇전기과</p>
@@ -115,6 +124,14 @@
       <label>담당 교사
         <select id="editTeacher"></select>
       </label>
+      <div class="dialog-row subject-detail-row">
+        <label>실습실
+          <input id="editLocation" type="text" list="practiceRoomOptions" placeholder="예: 전기회로실">
+        </label>
+        <label>과목 비고
+          <input id="editSubjectNote" type="text" placeholder="예: 프로젝트 1반">
+        </label>
+      </div>
       <div class="dialog-actions">
         <button class="button danger-button" id="deleteSubjectBtn" type="button">삭제</button>
         <button class="button secondary dialog-cancel" id="dialogCancel" type="button">취소</button>
