@@ -135,7 +135,20 @@
       ];
       if (!confirm(`${what} 하면 아래 문제가 생겨요.\n\n${lines.join('\n')}\n\n그래도 반영할까요? (충돌 칸은 빨간색으로 표시됩니다)`)) return false;
     }
+    const prevIds = new Set(state.slots.map(s => s.id));
+    const added = next.filter(s => !prevIds.has(s.id));
     state.slots = next; save(); render();
+    const hidden = added.filter(s => !visible(s, map));
+    if (hidden.length) {
+      const modeName = { grade: '학년별', teacher: '교사별', room: '실습실별' }[mode];
+      const hints = [...new Set(hidden.map(s => {
+        const it = map[s.itemId];
+        if (mode === 'room') return `실습실 '${s.room || '없음'}'`;
+        if (mode === 'teacher') return it ? (it.teacher || '미배정') : '';
+        return it ? it.grade : s.grade;
+      }).filter(Boolean))];
+      flash(`✅ 넣었어요. 지금 화면(${modeName} · ${target})엔 안 보여요 — ${hints.join(', ')}(으)로 바꾸면 보여요.`);
+    }
     return true;
   }
 
