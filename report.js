@@ -23,9 +23,9 @@
   }
 
   // 목록을 n행에 나눠 담기: 모자라면 마지막 칸을 늘이고, 없으면 emptyText 한 칸(span 전체)
-  function spread(cells, list, n, r, c, toText, emptyText) {
-    if (!list.length) { cells.push({ r, c, rs: n, text: emptyText }); return; }
-    list.forEach((v, i) => cells.push({ r: r + i, c, rs: i === list.length - 1 ? n - i : 1, text: toText(v) }));
+  function spread(cells, list, n, r, c, toText, emptyText, cls) {
+    if (!list.length) { cells.push({ r, c, rs: n, text: emptyText, cls }); return; }
+    list.forEach((v, i) => cells.push({ r: r + i, c, rs: i === list.length - 1 ? n - i : 1, text: toText(v), cls }));
   }
 
   // ── 표1 교과별 담당교사: 모델 → 셀 목록 ──
@@ -35,31 +35,32 @@
     const tot = { th: 0, pr: 0, all: 0, thH: 0, prH: 0 };
     model.grades.forEach(g => {
       const gStart = r;
+      const gcls = 'grade-g' + g.grade;
       let prevGroup = null, groupStart = -1, groupCellIdx = -1;
       g.subjects.forEach(s => {
         const n = Math.max(s.th.length, s.pr.length, 1);
-        cells.push({ r, c: 1, rs: n, text: s.name, cls: 'subj-name' });
+        cells.push({ r, c: 1, rs: n, text: s.name, cls: 'subj-name ' + gcls });
         const cr = s.credit, group = cr ? cr.group : null;
         if (group && group === prevGroup && group.indexOf('row') !== 0 && groupCellIdx >= 0) {
           for (let k = 0; k < 3; k++) cells[groupCellIdx + k].rs = r + n - groupStart;
         } else {
           groupStart = r; groupCellIdx = cells.length;
           const th = cr ? cr.th : '', pr = cr ? cr.pr : '';
-          cells.push({ r, c: 2, rs: n, text: String(th), cls: 'num' });
-          cells.push({ r, c: 3, rs: n, text: String(pr), cls: 'num' });
-          cells.push({ r, c: 4, rs: n, text: cr ? String(th + pr) : '', cls: 'num' });
+          cells.push({ r, c: 2, rs: n, text: String(th), cls: 'num ' + gcls });
+          cells.push({ r, c: 3, rs: n, text: String(pr), cls: 'num ' + gcls });
+          cells.push({ r, c: 4, rs: n, text: cr ? String(th + pr) : '', cls: 'num ' + gcls });
           if (cr) { tot.th += th; tot.pr += pr; tot.all += th + pr; }
         }
         prevGroup = group;
-        spread(cells, s.th, n, r, 5, v => String(v.hours), '-');
-        spread(cells, s.th, n, r, 6, v => v.teacher, '-');
-        spread(cells, s.pr, n, r, 7, v => String(v.hours), '-');
-        spread(cells, s.pr, n, r, 8, v => v.teacher, '-');
-        cells.push({ r, c: 9, rs: n, text: s.notes.join(' · ') || '', cls: 'note' });
+        spread(cells, s.th, n, r, 5, v => String(v.hours), '-', gcls);
+        spread(cells, s.th, n, r, 6, v => v.teacher, '-', gcls);
+        spread(cells, s.pr, n, r, 7, v => String(v.hours), '-', gcls);
+        spread(cells, s.pr, n, r, 8, v => v.teacher, '-', gcls);
+        cells.push({ r, c: 9, rs: n, text: s.notes.join(' · ') || '', cls: 'note ' + gcls });
         s.th.forEach(v => { tot.thH += v.hours; }); s.pr.forEach(v => { tot.prH += v.hours; });
         r += n;
       });
-      cells.push({ r: gStart, c: 0, rs: r - gStart, text: g.grade + '학년', cls: 'grade-cell' });
+      cells.push({ r: gStart, c: 0, rs: r - gStart, text: g.grade + '학년', cls: 'grade-cell ' + gcls });
     });
     const totR = r;
     [[0, ''], [1, '계'], [2, tot.th], [3, tot.pr], [4, tot.all], [5, tot.thH], [6, ''], [7, tot.prH], [8, ''], [9, '']]

@@ -689,9 +689,11 @@ body.print-tt #ttPrint { display: block; position: absolute; left: -10000px; top
 .report-scroll { flex: 1; min-height: 0; overflow: auto; border: 1px solid var(--line); border-radius: 10px; background: white; padding: 4px 14px 16px; }
 .report-table { margin-bottom: 22px; }
 .report-table th { white-space: normal; }
-.report-table td.grade-cell { font-weight: 800; background: var(--blue-soft); }
+.report-table td.grade-cell { font-weight: 800; }
 .report-table td.subj-name { text-align: left; font-weight: 700; }
 .report-table td.teacher-name { font-weight: 800; background: var(--soft); white-space: normal; }
 .report-table td.total-col { font-weight: 800; }
 .report-table tr:last-child td.total, .report-table td.total { background: var(--orange-soft); font-weight: 800; }
 .report-table td.note { font-size: 11px; color: var(--muted); white-space: normal; }
+.report-table td.grade-g2 { background: #fbecc8; }
+.report-table td.grade-g3 { background: #cdf0dc; }
