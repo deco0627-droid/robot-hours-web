@@ -48,6 +48,7 @@
       <button class="view-tab" data-view="unit" type="button">실무 과목 능력단위</button>
       <button class="view-tab" data-view="timetable" type="button">시간표·실습실</button>
       <button class="view-tab" data-view="report" type="button">담당교사·시수표</button>
+      <button class="view-tab" data-view="suggest" type="button">제안</button>
     </nav>
     <div id="viewHours" class="view-pane">
     <nav class="year-bar" aria-label="학년도 선택">
@@ -156,6 +157,18 @@
         <h2 class="curriculum-title">교사별 시간표</h2>
         <table id="reportTeacherTable" class="curriculum-table report-table"></table>
       </div>
+    </section>
+    <section id="viewSuggest" class="view-pane suggest-pane" hidden>
+      <div class="curriculum-head">
+        <strong class="tt-period">선생님들의 제안</strong>
+      </div>
+      <form id="suggestForm" class="suggest-form">
+        <input id="suggestName" type="text" placeholder="이름(선택)" maxlength="40">
+        <textarea id="suggestText" placeholder="제안이나 의견을 적어 주세요" maxlength="1000" required></textarea>
+        <button class="button" type="submit">보내기</button>
+      </form>
+      <p id="suggestMsg" class="form-msg"></p>
+      <div id="suggestList" class="suggest-list"></div>
     </section>
   </main>
   <div id="ttPrint" class="tt-print" hidden></div>
@@ -406,5 +419,6 @@
   <script src="timetable.js"></script>
   <script src="report.js"></script>
   <script src="lock.js"></script>
+  <script src="suggest.js"></script>
 </body>
 </html>

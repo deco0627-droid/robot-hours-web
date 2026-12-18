@@ -11,11 +11,11 @@
 
   const $ = s => document.querySelector(s);
   const viewTabs = document.querySelectorAll('.view-tab');
-  const panes = { hours: $('#viewHours'), curriculum: $('#viewCurriculum'), timetable: $('#viewTimetable'), report: $('#viewReport') };
+  const panes = { hours: $('#viewHours'), curriculum: $('#viewCurriculum'), timetable: $('#viewTimetable'), report: $('#viewReport'), suggest: $('#viewSuggest') };
   const entryTabs = $('#entryTabs'), infoBox = $('#curriculumInfo'), tableEl = $('#curriculumTable'), sourceEl = $('#curriculumSource');
   const hoursOnly = ['#resetBtn', '#csvBtn'].map(s => $(s)).filter(Boolean);
 
-  const hash = location.hash.slice(1).match(/^(hours|credit|unit|timetable|report)(?:-(\d{4}))?$/);
+  const hash = location.hash.slice(1).match(/^(hours|credit|unit|timetable|report|suggest)(?:-(\d{4}))?$/);
   let view = hash ? hash[1] : (localStorage.getItem(VIEW_KEY) || 'hours');
   const year = { credit: '', unit: '' };
   if (hash && hash[2]) year[hash[1]] = hash[2];
@@ -60,7 +60,7 @@
 
   // ── 화면 전환 ──
   function setView(next) {
-    view = ['hours', 'credit', 'unit', 'timetable', 'report'].includes(next) ? next : 'hours';
+    view = ['hours', 'credit', 'unit', 'timetable', 'report', 'suggest'].includes(next) ? next : 'hours';
     localStorage.setItem(VIEW_KEY, view);
     viewTabs.forEach(b => b.classList.toggle('active', b.dataset.view === view));
     const pane = view === 'credit' || view === 'unit' ? 'curriculum' : view;

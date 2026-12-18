@@ -687,7 +687,7 @@ body.print-tt #ttPrint { display: block; position: absolute; left: -10000px; top
 /* ── 담당교사·시수표 ── */
 .report-pane { gap: 8px; }
 .report-scroll { flex: 1; min-height: 0; overflow: auto; border: 1px solid var(--line); border-radius: 10px; background: white; padding: 4px 14px 16px; }
-.report-table { margin-bottom: 22px; }
+table.report-table { margin-bottom: 22px; border-collapse: collapse; }
 .report-table th { white-space: normal; }
 .report-table td.grade-cell { font-weight: 800; }
 .report-table td.subj-name { text-align: left; font-weight: 700; }
@@ -697,3 +697,21 @@ body.print-tt #ttPrint { display: block; position: absolute; left: -10000px; top
 .report-table td.note { font-size: 11px; color: var(--muted); white-space: normal; }
 .report-table td.grade-g2 { background: #fbecc8; }
 .report-table td.grade-g3 { background: #cdf0dc; }
+
+/* ── 제안 ── */
+.suggest-pane { gap: 8px; }
+.suggest-form { display: flex; flex-direction: column; gap: 8px; max-width: 520px; }
+.suggest-form input, .suggest-form textarea {
+  border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font: inherit; color: var(--ink); background: white;
+}
+.suggest-form textarea { min-height: 80px; resize: vertical; }
+.suggest-form .button { align-self: flex-start; }
+.suggest-list { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 10px; padding-top: 4px; }
+.suggest-item { border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; background: white; }
+.suggest-item-head { display: flex; align-items: baseline; gap: 8px; }
+.suggest-item-head b { font-size: 14px; }
+.suggest-item-head span { color: var(--muted); font-size: 11px; }
+.suggest-item-head .suggest-del { margin-left: auto; border: 0; background: transparent; color: var(--muted); font-size: 16px; line-height: 1; cursor: pointer; padding: 2px 4px; }
+.suggest-item-head .suggest-del:hover { color: var(--danger); }
+.suggest-item p { margin: 6px 0 0; white-space: pre-wrap; }
+body.locked .suggest-del { opacity: .45; }

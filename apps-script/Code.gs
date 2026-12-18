@@ -8,11 +8,13 @@
 //   웹페이지의 '🔓 수정 가능 → 비밀번호 바꾸기'로 바꾸면 모든 선생님에게 똑같이 적용된다.
 // - 비밀번호를 연속 10번 틀리면 30분 동안 잠긴다.
 // - 학생 개인정보는 없다. (과목·교사 이름·시수·시간표만 저장)
+// - '제안' 탭: 비밀번호 없이 누구나 올리고 볼 수 있다. 지우기만 비밀번호가 필요하다. (suggestions 시트)
 //
 // [설치] 저장소의 apps-script/설치안내.md 를 보세요.
 // [비밀번호를 잊었을 때] 위쪽 함수 선택 칸에서 resetPassword 를 골라 ▶ 실행 → 비밀번호가 2280으로 돌아감.
 
 var SHEET_NAME = 'data';
+var SUGGEST_SHEET_NAME = 'suggestions';
 var CHUNK = 45000;            // 시트 한 칸에 넣을 글자 수 (한 칸 최대 50,000자)
 var TOKEN_DAYS = 7;           // 비밀번호를 한 번 넣으면 이 기간 동안 유효 (웹페이지는 창을 닫으면 잊음)
 var MAX_FAILS = 10;
@@ -102,6 +104,46 @@ function writeItems_(items) {
   toDelete.sort(function (a, b) { return b - a; }).forEach(function (r) { sh.deleteRow(r); });
 }
 
+// ── 제안함: 비밀번호 없이 누구나 올릴 수 있고(쓰기), 보는 것도 누구나(읽기). 지우기만 비밀번호 필요 ──
+function suggestSheet_() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sh = ss.getSheetByName(SUGGEST_SHEET_NAME);
+  if (!sh) {
+    sh = ss.insertSheet(SUGGEST_SHEET_NAME);
+    sh.getRange(1, 1, 1, 4).setValues([['시간', '이름', '제안', 'id']]);
+    sh.setFrozenRows(1);
+  }
+  return sh;
+}
+function readSuggestions_() {
+  var sh = suggestSheet_();
+  var last = sh.getLastRow();
+  if (last < 2) return [];
+  var rows = sh.getRange(2, 1, last - 1, 4).getValues();
+  var out = rows.map(function (r) {
+    return { at: r[0] instanceof Date ? r[0].toISOString() : String(r[0]), name: String(r[1] || ''), text: String(r[2] || ''), id: String(r[3] || '') };
+  });
+  return out.reverse(); // 최신이 먼저
+}
+function addSuggestion_(name, text) {
+  text = String(text || '').trim().slice(0, 1000);
+  if (!text) return '';
+  name = String(name || '').trim().slice(0, 40) || '익명';
+  var id = Utilities.getUuid();
+  suggestSheet_().appendRow([new Date().toISOString(), name, text, id]);
+  return id;
+}
+function deleteSuggestion_(id) {
+  var sh = suggestSheet_();
+  var last = sh.getLastRow();
+  if (last < 2) return false;
+  var ids = sh.getRange(2, 4, last - 1, 1).getValues();
+  for (var i = 0; i < ids.length; i++) {
+    if (String(ids[i][0]) === String(id)) { sh.deleteRow(i + 2); return true; }
+  }
+  return false;
+}
+
 function dropTokens_() {
   var p = props_();
   var all = p.getProperties();
@@ -135,6 +177,7 @@ function checkPw_(pw) {
 function doGet(e) {
   var action = (e && e.parameter && e.parameter.action) || 'all';
   if (action === 'version') return json_({ status: 'success', version: version_() });
+  if (action === 'suggestions') return json_({ status: 'success', items: readSuggestions_() });
   return json_({ status: 'success', version: version_(), data: readAll_() });
 }
 
@@ -148,6 +191,10 @@ function doPost(e) {
       var bad = checkPw_(req.pw);
       if (bad) return json_({ status: 'error', message: bad });
       return json_({ status: 'success', token: newToken_(), version: version_() });
+    }
+    if (req.action === 'suggest') {
+      var sid = addSuggestion_(req.name, req.text);
+      return json_(sid ? { status: 'success', id: sid } : { status: 'error', message: 'empty' });
     }
     if (!validToken_(req.token)) return json_({ status: 'error', message: 'bad_token' });
     if (req.action === 'set') {
@@ -166,6 +213,10 @@ function doPost(e) {
       props_().setProperty('PW_HASH', hash_(np));
       dropTokens_(); // 다른 컴퓨터에서 열어 둔 수정 권한은 모두 닫힘
       return json_({ status: 'success', token: newToken_() });
+    }
+    if (req.action === 'suggestDelete') {
+      var del = deleteSuggestion_(req.id);
+      return json_(del ? { status: 'success' } : { status: 'error', message: 'not_found' });
     }
     return json_({ status: 'error', message: 'unknown_action' });
   } finally {

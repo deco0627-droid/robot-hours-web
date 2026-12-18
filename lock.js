@@ -12,7 +12,8 @@
     '.edit-button', '.assignment-delete', '.summary-edit', '.summary-delete',
     '.teacher-select', '.subject-location', '.subject-note', '[data-note-teacher]',
     '#unitEditBtn', '#addCourseBtn', '#uploadXlsxBtn', '#restoreBaseBtn',
-    '#ttFillBtn', '#ttClearBtn', '#ttPasteBtn', '#ttQuickBtn', '#ttResetBtn', '#ttPeriods', '#ttBrushRoom', '#ttQuick', '.tt-x'
+    '#ttFillBtn', '#ttClearBtn', '#ttPasteBtn', '#ttQuickBtn', '#ttResetBtn', '#ttPeriods', '#ttBrushRoom', '#ttQuick', '.tt-x',
+    '.suggest-del'
   ].join(',');
 
   let defaultHash = '';
