@@ -683,3 +683,15 @@ body.print-tt #ttPrint { display: block; position: absolute; left: -10000px; top
 .sync-toast { position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 20px); background: #1f2a37; color: #fff; padding: 10px 18px; border-radius: 10px; box-shadow: 0 6px 20px rgba(0,0,0,.25); font-size: 14px; opacity: 0; pointer-events: none; transition: .25s; z-index: 1000; }
 .sync-toast.show { opacity: 1; transform: translate(-50%, 0); }
 @media print { .sync-status, .sync-toast { display: none !important; } }
+
+/* ── 담당교사·시수표 ── */
+.report-pane { gap: 8px; }
+.report-scroll { flex: 1; min-height: 0; overflow: auto; border: 1px solid var(--line); border-radius: 10px; background: white; padding: 4px 14px 16px; }
+.report-table { margin-bottom: 22px; }
+.report-table th { white-space: normal; }
+.report-table td.grade-cell { font-weight: 800; background: var(--blue-soft); }
+.report-table td.subj-name { text-align: left; font-weight: 700; }
+.report-table td.teacher-name { font-weight: 800; background: var(--soft); white-space: normal; }
+.report-table td.total-col { font-weight: 800; }
+.report-table tr:last-child td.total, .report-table td.total { background: var(--orange-soft); font-weight: 800; }
+.report-table td.note { font-size: 11px; color: var(--muted); white-space: normal; }

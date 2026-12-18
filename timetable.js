@@ -540,6 +540,7 @@
   }
   async function exportHwpx() {
     try {
+      if (!state) state = load();
       const H = window.HwpxExport, p = API().period();
       const tpl = {};
       await Promise.all(H.FILES.map(async n => { tpl[n] = n === 'mimetype' ? 'application/hwp+zip' : await getText('templates/hwpx-timetable/' + n); }));
@@ -564,6 +565,7 @@
     }
   }
   $('#ttHwpxBtn').addEventListener('click', exportHwpx);
+  window.exportRobotHwpx = exportHwpx;
 
   function esc(v) {
     return String(v ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
